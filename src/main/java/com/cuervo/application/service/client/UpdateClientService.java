@@ -36,15 +36,9 @@ public class UpdateClientService
                                 )
                         );
 
-        existingClient.setFirstName(
-                client.getFirstName()
-        );
-
-        existingClient.setLastName(
-                client.getLastName()
-        );
-
-        existingClient.setEmail(
+        existingClient.updateInformation(
+                client.getFirstName(),
+                client.getLastName(),
                 client.getEmail()
         );
 

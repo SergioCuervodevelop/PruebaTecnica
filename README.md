@@ -410,6 +410,8 @@ database/
 
 `ddl.sql` contiene la creación de las estructuras principales, incluyendo las restricciones de estado para clientes y cuentas.
 
+`ddl.sql` es la fuente del esquema: Docker Compose lo ejecuta automáticamente al crear la base de datos (`/docker-entrypoint-initdb.d`), y la aplicación usa `spring.jpa.hibernate.ddl-auto=validate`, es decir, Hibernate no crea ni modifica tablas, solo verifica que coincidan con las entidades. Así las restricciones `CHECK` (saldo no negativo, prefijos `53`/`33`, longitud de 10 dígitos, estados válidos) quedan realmente aplicadas en la base de datos.
+
 `dml.sql` contiene ejemplos de inserción, modificación, consulta, eliminación lógica, restauración de clientes, cancelación/restauración de cuentas y movimientos financieros.
 
 ## Estructura general
@@ -538,18 +540,17 @@ POST /api/transactions/transfer
 
 Se realizaron pruebas con JUnit y Mockito tanto para servicios como para controladores.
 
-Entre las clases probadas se encuentran:
+Clases probadas:
 
-- CreateClientService
-- DeleteClientService
-- RestoreClientService
-- CreateAccountService
-- CreateTransactionService
-- TransferMoneyService
-- RestoreAccountService
-- ClientController
-- AccountController
-- TransactionController
+- Servicios de clientes: `CreateClientService`, `UpdateClientService`, `DeleteClientService`, `RestoreClientService`
+- Servicios de cuentas: `CreateAccountService`, `ChangeAccountStatusService`, `CancelAccountService`, `RestoreAccountService`
+- Servicios de transacciones: `CreateTransactionService`, `TransferMoneyService`
+- Controladores: `ClientController`, `AccountController`, `TransactionController`
+- Manejo de errores: `GlobalExceptionHandler` (código HTTP de cada excepción de dominio)
+
+Además de los casos exitosos se prueban las reglas de negocio: cliente menor de edad, cliente eliminado que no se puede editar, fecha de modificación recalculada al actualizar, cuenta con saldo que no se puede cancelar, cuenta cancelada que no se puede activar, saldo insuficiente, transferencia a la misma cuenta y registros inexistentes.
+
+Las pruebas no necesitan PostgreSQL: la prueba de arranque del contexto (`PruebaTecnicaApplicationTests`) usa una base de datos H2 en memoria configurada en `src/test/resources/application.properties`.
 
 Para ejecutar todas las pruebas:
 
@@ -567,7 +568,7 @@ mvnw.cmd test
 
 ## Ejecución local del backend
 
-Para ejecutar el backend localmente es necesario tener PostgreSQL disponible.
+Para ejecutar el backend localmente es necesario tener PostgreSQL disponible, con una base de datos `Bankapi` en la que se haya ejecutado `database/ddl.sql` (la aplicación valida el esquema al arrancar y no crea las tablas por sí misma).
 
 La configuración se encuentra en:
 
@@ -657,6 +658,12 @@ Para detenerlos:
 
 ```bash
 docker compose down
+```
+
+El script `database/ddl.sql` solo se ejecuta cuando el volumen de PostgreSQL está vacío. Si ya existía un volumen creado con una versión anterior del proyecto, hay que borrarlo para que se cree el esquema nuevo:
+
+```bash
+docker compose down -v
 ```
 
 Servicios expuestos:

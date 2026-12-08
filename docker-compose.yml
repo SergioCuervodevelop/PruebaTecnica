@@ -14,6 +14,8 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Crea las tablas y restricciones del DDL la primera vez que se inicia el volumen
+      - ./database/ddl.sql:/docker-entrypoint-initdb.d/01-ddl.sql:ro
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d Bankapi"]
